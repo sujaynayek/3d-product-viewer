@@ -1,6 +1,6 @@
 ﻿# RenderStudio 3D
 
-A 3D product viewer for the Quleep technical hiring assignment. Phase 1 provides a React placeholder and an Express health endpoint.
+A 3D product viewer for the Quleep technical hiring assignment. The frontend displays a bundled sample with orbit controls. The Express health endpoint is available independently.
 
 ## Local development
 
@@ -14,7 +14,11 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open http://localhost:5173 and look for the RenderStudio 3D heading.
+Open http://localhost:5173 in a WebGL 2 browser. Drag to rotate, scroll or pinch to zoom, and right-drag or use a two-finger drag to pan.
+
+The bundled [Avocado sample model](frontend/public/models/Avocado.glb) was created by Microsoft and is distributed under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). The GLB is included as downloaded from the [Khronos glTF Sample Assets collection](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Avocado).
+
+`ProductViewer` takes a `modelUrl` pointing to a GLB or glTF 2.0 file. If a glTF file references external buffers or textures, serve them under their declared relative paths. This phase expects standard glTF assets without optional Draco or Meshopt decoding.
 
 Backend
 
