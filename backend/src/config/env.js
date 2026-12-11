@@ -1,7 +1,9 @@
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
 const envPath = fileURLToPath(new URL('../../.env', import.meta.url));
+const backendDirectory = fileURLToPath(new URL('../../', import.meta.url));
 
 function readHttpUrl(value, name) {
   let url;
@@ -55,5 +57,11 @@ export function loadEnvironment() {
     'PUBLIC_BASE_URL',
   ).href.replace(/\/$/, '');
 
-  return { port, nodeEnv, mongodbUri, allowedOrigins, publicBaseUrl };
+  const uploadDirectory = resolve(backendDirectory, process.env.UPLOAD_DIR?.trim() || 'uploads');
+  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+  if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
+    throw new Error('TRUST_PROXY_HOPS must be a non-negative integer.');
+  }
+
+  return { port, nodeEnv, mongodbUri, allowedOrigins, publicBaseUrl, uploadDirectory, trustProxyHops };
 }

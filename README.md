@@ -34,7 +34,25 @@ Set `MONGODB_URI` in `backend/.env` to your MongoDB connection string, then run 
 
 Run `Invoke-RestMethod http://localhost:5000/api/health` in another terminal. It should return `success: true` and `message: API is running`. This endpoint checks HTTP liveness.
 
-The example configures port 5000 and allows browser requests from `http://localhost:5173`. Set `CLIENT_URL` to a comma-separated list for multiple frontend origins. `PUBLIC_BASE_URL` describes the externally accessible backend URL for future public asset URLs.
+The example configures port 5000 and allows browser requests from `http://localhost:5173`. Set `CLIENT_URL` to a comma-separated list for multiple frontend origins. Set `PUBLIC_BASE_URL` to the externally accessible backend URL so upload responses link to the correct host.
+
+## Upload API
+
+Send one file as the `model` field of a multipart POST to `/api/models/upload`. The limit is 25 MB (26,214,400 bytes). The server accepts glTF 2.0 model files with embedded resources. Export standalone `.gltf` files with embedded data URIs, or export a `.glb` with packed resources. Files that refer to external buffers or textures are rejected.
+
+From the project root in PowerShell, with the backend running, upload the bundled sample and check the returned URL:
+
+```powershell
+$upload = curl.exe -fsS -F "model=@frontend/public/models/Avocado.glb" http://localhost:5000/api/models/upload | ConvertFrom-Json
+$upload.data
+curl.exe -I $upload.data.url
+```
+
+Expect HTTP 201 with the generated filename, sanitized original name, size in bytes, and public URL. The URL should return HTTP 200 with `Content-Type: model/gltf-binary` for the sample, or `model/gltf+json` for a glTF upload. Use `curl.exe -i -F "model=@README.md" http://localhost:5000/api/models/upload` from the project root to verify HTTP 415. Invalid or missing models return HTTP 400, and files over the limit return HTTP 413.
+
+The upload endpoint allows 10 attempts per minute per IP and returns HTTP 429 with `Retry-After` when exceeded. The counters are in memory per backend instance. If the API runs behind a reverse proxy, configure `TRUST_PROXY_HOPS` only when the trusted hop count is known and the proxy chain controls forwarded headers.
+
+Uploads are public and stored on the backend filesystem. `UPLOAD_DIR` defaults to `backend/uploads`. Ephemeral hosting storage can lose uploads on restarts or redeploys. For durable hosted storage, mount a persistent disk and set `UPLOAD_DIR` to a directory on that disk. Local uploads are not shared across backend instances.
 
 ## Build and lint
 
