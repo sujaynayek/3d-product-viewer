@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { errorHandler, notFound } from './middleware/errorHandlers.js';
 import healthRoutes from './routes/healthRoutes.js';
 import { createModelRoutes, createPublicModelRoutes } from './routes/modelRoutes.js';
+import { createSettingsRoutes } from './routes/settingsRoutes.js';
 import { createModelStorage } from './services/modelStorage.js';
 
 export function createApp({ allowedOrigins, publicBaseUrl, uploadDirectory, trustProxyHops = 0 }) {
@@ -16,6 +17,7 @@ export function createApp({ allowedOrigins, publicBaseUrl, uploadDirectory, trus
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', healthRoutes);
   app.use('/api/models', createModelRoutes(modelStorage, publicBaseUrl));
+  app.use('/api/settings', createSettingsRoutes(publicBaseUrl));
   app.use('/uploads', createPublicModelRoutes(modelStorage.directory));
   app.use(notFound);
   app.use(errorHandler);

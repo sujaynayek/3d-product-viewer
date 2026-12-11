@@ -3,9 +3,7 @@ import express, { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { createUploadModelController } from '../controllers/modelController.js';
 import { createModelUpload } from '../middleware/modelUpload.js';
-import { modelContentTypes } from '../services/modelStorage.js';
-
-const publicFilename = /^\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.gl(?:b|tf)$/;
+import { modelContentTypes, publicModelPathPattern } from '../services/modelStorage.js';
 
 export function createModelRoutes(storage, publicBaseUrl) {
   const routes = Router();
@@ -34,7 +32,7 @@ export function createPublicModelRoutes(directory) {
 
   // Public URLs are restricted to generated filenames. Staging and other files stay private.
   routes.use((request, response, next) => {
-    if (!publicFilename.test(request.path)) return next();
+    if (!publicModelPathPattern.test(request.path)) return next();
     return serve(request, response, next);
   });
   return routes;

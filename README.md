@@ -54,6 +54,25 @@ The upload endpoint allows 10 attempts per minute per IP and returns HTTP 429 wi
 
 Uploads are public and stored on the backend filesystem. `UPLOAD_DIR` defaults to `backend/uploads`. Ephemeral hosting storage can lose uploads on restarts or redeploys. For durable hosted storage, mount a persistent disk and set `UPLOAD_DIR` to a directory on that disk. Local uploads are not shared across backend instances.
 
+## Viewer settings API
+
+`POST /api/settings` takes a JSON object and returns HTTP 201 with the saved configuration under `data`. Provide `backgroundColor` as a three- or six-digit RGB hex color with a leading `#`, and `wireframe` as a JSON boolean. Colors are stored as uppercase six-digit hex. Optional `name` must be 1–100 characters after trimming. Optional `modelUrl` must be `/models/Avocado.glb` or the public URL returned by the upload endpoint. Unknown fields and invalid values return HTTP 400.
+
+`GET /api/settings` returns up to 50 records, newest first, under `data`. A database with no saved settings returns `data: []`. Each record includes MongoDB's `_id` and Mongoose-managed `createdAt` and `updatedAt` timestamps.
+
+```powershell
+$settings = @{
+    name = 'Avocado preview'
+    backgroundColor = '#E5E7EB'
+    wireframe = $false
+    modelUrl = '/models/Avocado.glb'
+} | ConvertTo-Json
+Invoke-RestMethod http://localhost:5000/api/settings -Method Post -ContentType 'application/json' -Body $settings
+(Invoke-RestMethod http://localhost:5000/api/settings).data
+```
+
+Restart the backend with the same `MONGODB_URI` and repeat the GET to check persistence.
+
 ## Build and lint
 
 Run `npm.cmd run lint` inside each application. In `frontend`, run `npm.cmd run build` to generate `dist/` and `npm.cmd run preview` to serve that build locally at http://localhost:4173. In `backend`, run `npm.cmd start` to start Express without watch mode.
