@@ -27,12 +27,14 @@ Backend
 ```powershell
 Set-Location backend
 npm.cmd ci
-npm.cmd run dev
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Run `Invoke-RestMethod http://localhost:3000/health` in another terminal. The response should contain `status: ok`.
+Set `MONGODB_URI` in `backend/.env` to your MongoDB connection string, then run `npm.cmd run dev`. For a local MongoDB instance without authentication, use `mongodb://127.0.0.1:27017/renderstudio3d`. The HTTP server starts after Mongoose connects. Process environment variables take precedence over the file.
 
-The defaults work without local environment files. To override them, copy the relevant app's `.env.example` to `.env` and edit it. If the frontend origin changes, set the backend's `CORS_ORIGIN` to match. MongoDB and upload settings are reserved for later phases.
+Run `Invoke-RestMethod http://localhost:5000/api/health` in another terminal. It should return `success: true` and `message: API is running`. This endpoint checks HTTP liveness.
+
+The example configures port 5000 and allows browser requests from `http://localhost:5173`. Set `CLIENT_URL` to a comma-separated list for multiple frontend origins. `PUBLIC_BASE_URL` describes the externally accessible backend URL for future public asset URLs.
 
 ## Build and lint
 
