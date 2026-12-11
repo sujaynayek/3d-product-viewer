@@ -1,8 +1,10 @@
 import { Canvas } from '@react-three/fiber';
 import { Suspense, useState } from 'react';
 import { WebGLRenderer } from 'three';
+import useViewerSettings from '../../hooks/useViewerSettings.js';
+import ViewerControls from '../controls/ViewerControls.jsx';
+import CameraControls from './CameraControls.jsx';
 import Model from './Model.jsx';
-import ViewerControls from './ViewerControls.jsx';
 import ViewerErrorBoundary from './ViewerErrorBoundary.jsx';
 
 class WebGLUnavailableError extends Error {}
@@ -20,7 +22,7 @@ function createRenderer(options) {
   }
 }
 
-function ViewerScene({ modelUrl }) {
+function ViewerScene({ modelUrl, settings, cameraReset }) {
   const [isReady, setReady] = useState(false);
 
   return (
@@ -28,15 +30,17 @@ function ViewerScene({ modelUrl }) {
       <Canvas
         camera={camera}
         dpr={pixelRatio}
-        frameloop="demand"
+        frameloop={settings.autoRotate ? 'always' : 'demand'}
         gl={createRenderer}
         fallback={<p role="alert" className={messageClass}>{webGLMessage}</p>}
       >
+        <color attach="background" args={[settings.backgroundColor]} />
         <ambientLight intensity={1.1} />
         <directionalLight position={[3, 5, 4]} intensity={2.2} />
-        <ViewerControls />
+        {/* Remount just the controls to clear any remaining damping or pan state. */}
+        <CameraControls key={cameraReset} autoRotate={settings.autoRotate} />
         <Suspense fallback={null}>
-          <Model url={modelUrl} onReady={setReady} />
+          <Model url={modelUrl} onReady={setReady} wireframe={settings.wireframe} />
         </Suspense>
       </Canvas>
       {!isReady && (
@@ -53,25 +57,37 @@ function ViewerScene({ modelUrl }) {
  * @param {{modelUrl: string, modelName?: string}} props
  */
 export default function ProductViewer({ modelUrl, modelName = '3D model' }) {
+  const { settings, updateSetting, resetSettings } = useViewerSettings();
+  const [cameraReset, setCameraReset] = useState(0);
+
   return (
-    <section
-      aria-label={`${modelName} 3D viewer`}
-      className="relative h-[clamp(18rem,65svh,38rem)] overflow-hidden rounded-2xl border border-slate-700 bg-slate-800"
-    >
-      <ViewerErrorBoundary
-        key={modelUrl}
-        fallback={(error) => (
-          <div className="absolute inset-0 grid place-items-center p-6">
-            <p role="alert" className={messageClass}>
-              {error instanceof WebGLUnavailableError
-                ? webGLMessage
-                : 'The model could not be displayed. Check the model URL or reload the page.'}
-            </p>
-          </div>
-        )}
+    <>
+      <section
+        aria-label={`${modelName} 3D viewer`}
+        className="relative h-[clamp(18rem,65svh,38rem)] overflow-hidden rounded-2xl border border-slate-700"
+        style={{ backgroundColor: settings.backgroundColor }}
       >
-        <ViewerScene modelUrl={modelUrl} />
-      </ViewerErrorBoundary>
-    </section>
+        <ViewerErrorBoundary
+          key={modelUrl}
+          fallback={(error) => (
+            <div className="absolute inset-0 grid place-items-center p-6">
+              <p role="alert" className={messageClass}>
+                {error instanceof WebGLUnavailableError
+                  ? webGLMessage
+                  : 'The model could not be displayed. Check the model URL or reload the page.'}
+              </p>
+            </div>
+          )}
+        >
+          <ViewerScene modelUrl={modelUrl} settings={settings} cameraReset={cameraReset} />
+        </ViewerErrorBoundary>
+      </section>
+      <ViewerControls
+        settings={settings}
+        onSettingChange={updateSetting}
+        onResetCamera={() => setCameraReset((current) => current + 1)}
+        onResetSettings={resetSettings}
+      />
+    </>
   );
 }

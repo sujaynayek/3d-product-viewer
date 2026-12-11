@@ -6,10 +6,11 @@ import { MathUtils, Vector3 } from 'three';
 const initialDirection = new Vector3(0.8, 0.5, 1).normalize();
 const minDistance = 1.2;
 
-export default function ViewerControls() {
+export default function CameraControls({ autoRotate }) {
   const controlsRef = useRef(null);
   const previousFit = useRef(null);
   const aspect = useThree((state) => state.size.width / state.size.height);
+  const invalidate = useThree((state) => state.invalidate);
 
   useLayoutEffect(() => {
     if (!Number.isFinite(aspect) || aspect <= 0) return;
@@ -38,7 +39,18 @@ export default function ViewerControls() {
     camera.updateProjectionMatrix();
     controls.update();
     previousFit.current = fitDistance;
-  }, [aspect]);
+    invalidate();
+  }, [aspect, invalidate]);
 
-  return <OrbitControls ref={controlsRef} enableRotate enableZoom enablePan enableDamping />;
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      enableRotate
+      enableZoom
+      enablePan
+      enableDamping
+      autoRotate={autoRotate}
+      autoRotateSpeed={1}
+    />
+  );
 }
