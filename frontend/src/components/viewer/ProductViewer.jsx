@@ -1,7 +1,6 @@
 import { Canvas } from '@react-three/fiber';
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import { WebGLRenderer } from 'three';
-import useViewerSettings from '../../hooks/useViewerSettings.js';
 import ViewerControls from '../controls/ViewerControls.jsx';
 import CameraControls from './CameraControls.jsx';
 import Model from './Model.jsx';
@@ -22,71 +21,63 @@ function createRenderer(options) {
   }
 }
 
-function ViewerScene({ modelUrl, settings, cameraReset }) {
-  const [isReady, setReady] = useState(false);
-
+function ViewerScene({ model, settings, cameraReset }) {
   return (
-    <>
-      <Canvas
-        camera={camera}
-        dpr={pixelRatio}
-        frameloop={settings.autoRotate ? 'always' : 'demand'}
-        gl={createRenderer}
-        fallback={<p role="alert" className={messageClass}>{webGLMessage}</p>}
-      >
-        <color attach="background" args={[settings.backgroundColor]} />
-        <ambientLight intensity={1.1} />
-        <directionalLight position={[3, 5, 4]} intensity={2.2} />
-        {/* Remount just the controls to clear any remaining damping or pan state. */}
-        <CameraControls key={cameraReset} autoRotate={settings.autoRotate} />
-        <Suspense fallback={null}>
-          <Model url={modelUrl} onReady={setReady} wireframe={settings.wireframe} />
-        </Suspense>
-      </Canvas>
-      {!isReady && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <p role="status" className={messageClass}>Loading model…</p>
-        </div>
-      )}
-    </>
+    <Canvas
+      camera={camera}
+      dpr={pixelRatio}
+      frameloop={settings.autoRotate ? 'always' : 'demand'}
+      gl={createRenderer}
+      fallback={<p role="alert" className={messageClass}>{webGLMessage}</p>}
+    >
+      <color attach="background" args={[settings.backgroundColor]} />
+      <ambientLight intensity={1.1} />
+      <directionalLight position={[3, 5, 4]} intensity={2.2} />
+      {/* Reset the orbit target and damping when a prepared model replaces the active scene. */}
+      <CameraControls key={`${model?.scene.uuid}:${cameraReset}`} autoRotate={settings.autoRotate} />
+      {model && <Model key={model.scene.uuid} model={model} wireframe={settings.wireframe} />}
+    </Canvas>
   );
 }
 
-/**
- * Render an interactive preview for a GLB or GLTF URL.
- * @param {{modelUrl: string, modelName?: string}} props
- */
-export default function ProductViewer({ modelUrl, modelName = '3D model' }) {
-  const { settings, updateSetting, resetSettings } = useViewerSettings();
+export default function ProductViewer({ model, status, settings, onSettingChange, onResetSettings }) {
   const [cameraReset, setCameraReset] = useState(0);
 
   return (
     <>
       <section
-        aria-label={`${modelName} 3D viewer`}
+        aria-label={`${model?.name || 'Model'} 3D viewer`}
         className="relative h-[clamp(18rem,65svh,38rem)] overflow-hidden rounded-2xl border border-slate-700"
         style={{ backgroundColor: settings.backgroundColor }}
       >
         <ViewerErrorBoundary
-          key={modelUrl}
+          resetKey={model?.scene.uuid}
           fallback={(error) => (
             <div className="absolute inset-0 grid place-items-center p-6">
               <p role="alert" className={messageClass}>
                 {error instanceof WebGLUnavailableError
                   ? webGLMessage
-                  : 'The model could not be displayed. Check the model URL or reload the page.'}
+                  : 'The 3D view could not be rendered. Try another model or reload the page.'}
               </p>
             </div>
           )}
         >
-          <ViewerScene modelUrl={modelUrl} settings={settings} cameraReset={cameraReset} />
+          <ViewerScene model={model} settings={settings} cameraReset={cameraReset} />
         </ViewerErrorBoundary>
       </section>
+      {status.message && (
+        <p
+          role={status.phase === 'error' ? 'alert' : 'status'}
+          className={`mt-2 text-sm ${status.phase === 'error' ? 'text-rose-300' : 'text-slate-300'}`}
+        >
+          {status.message}
+        </p>
+      )}
       <ViewerControls
         settings={settings}
-        onSettingChange={updateSetting}
+        onSettingChange={onSettingChange}
         onResetCamera={() => setCameraReset((current) => current + 1)}
-        onResetSettings={resetSettings}
+        onResetSettings={onResetSettings}
       />
     </>
   );

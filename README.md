@@ -16,11 +16,11 @@ npm.cmd run dev
 
 Open http://localhost:5173 in a WebGL 2 browser. Drag to rotate, scroll or pinch to zoom, and right-drag or use a two-finger drag to pan.
 
-Use **Viewer settings** to change the background color, show wireframe, or enable auto-rotation. **Reset camera** restores the fitted view. **Reset settings** restores the light gray background (`#E5E7EB`) and turns off wireframe and auto-rotation. Settings are held in memory for the current page session.
+Use **Viewer settings** to change the background color, show wireframe, or enable auto-rotation. **Reset camera** restores the fitted view. **Reset settings** restores the light gray background (`#E5E7EB`) and turns off wireframe and auto-rotation.
 
 The bundled [Avocado sample model](frontend/public/models/Avocado.glb) was created by Microsoft and is distributed under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). The GLB is included as downloaded from the [Khronos glTF Sample Assets collection](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Avocado).
 
-`ProductViewer` takes a `modelUrl` pointing to a GLB or glTF 2.0 file. If a glTF file references external buffers or textures, serve them under their declared relative paths. This phase expects standard glTF assets without optional Draco or Meshopt decoding.
+The preview expects standard GLB or glTF 2.0 assets without optional Draco or Meshopt decoding. Uploaded glTF assets must embed their resources.
 
 Backend
 
@@ -35,6 +35,12 @@ Set `MONGODB_URI` in `backend/.env` to your MongoDB connection string, then run 
 Run `Invoke-RestMethod http://localhost:5000/api/health` in another terminal. It should return `success: true` and `message: API is running`. This endpoint checks HTTP liveness.
 
 The example configures port 5000 and allows browser requests from `http://localhost:5173`. Set `CLIENT_URL` to a comma-separated list for multiple frontend origins. Set `PUBLIC_BASE_URL` to the externally accessible backend URL so upload responses link to the correct host.
+
+### Connect the viewer
+
+The frontend defaults to `http://localhost:5000`. For a different backend, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL` to its base URL, without `/api`. Restart Vite after changing it.
+
+Choose or drop a model file, then select **Upload model**. Use **Save settings** to save the current model, background color, and wireframe mode. Refresh the page and select **Restore** on a saved configuration to load it. If a model can no longer be fetched or opened, the viewer keeps the current model and settings and displays the reason.
 
 ## Upload API
 

@@ -17,5 +17,9 @@ export default function useViewerSettings() {
     setSettings(defaultSettings);
   }
 
-  return { settings, updateSetting, resetSettings };
+  function restoreSettings({ backgroundColor, wireframe }) {
+    setSettings((current) => ({ ...current, backgroundColor, wireframe }));
+  }
+
+  return { settings, updateSetting, resetSettings, restoreSettings };
 }
