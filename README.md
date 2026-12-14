@@ -1,95 +1,126 @@
 ﻿# RenderStudio 3D
 
-A 3D product viewer for the Quleep technical hiring assignment. The frontend displays a bundled sample with orbit controls. The Express health endpoint is available independently.
+A browser-based product visualization workspace built for the Quleep technical hiring assignment. Upload a 3D product, inspect its geometry, customize the view, and save a configuration to reopen later.
 
-## Local development
+[GitHub repository](https://github.com/sujaynayek/3d-product-viewer) · [Live demo](https://3d-product-viewer-pi.vercel.app/) · [API health](https://threed-product-viewer-sgnt.onrender.com/api/health) · [Technical brief](docs/TECHNICAL_DOCUMENT.pdf) · [Submission checklist](docs/SUBMISSION_CHECKLIST.md)
 
-Use Node.js 22.13+ within the 22.x line, or Node.js 24.x. Start the applications in separate PowerShell terminals from the project root.
+## Features and stack
 
-Frontend
+- The viewer loads GLB and glTF 2.0 models, fits the camera automatically, and supports orbit rotation, zoom and pan. Ambient and directional lights are always available.
+- Choose or drop a local GLB or self-contained glTF. Upload progress, input validation and recovery from failed replacements keep the current preview usable.
+- Change background color and wireframe mode, then save and restore the model URL and settings. MongoDB supplies creation and update timestamps.
+- Bonus tools include material tint and reset, HDRI studio lighting, raycast annotations, auto-rotation, camera reset and fullscreen with an in-window fallback.
 
-```powershell
-Set-Location frontend
-npm.cmd ci
-npm.cmd run dev
+The frontend uses React, Vite, Tailwind CSS, Three.js, React Three Fiber, Drei, Axios and Lucide. The API uses Node.js, Express, Mongoose, Multer, dotenv, CORS, Helmet, express-rate-limit and Khronos glTF Validator.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U["Browser · React and Three.js"]
+  V["Vercel · Vite build and bundled assets"]
+  R["Render · Express API"]
+  D["MongoDB Atlas · Viewer settings"]
+  F["Render filesystem · Validated model files"]
+  V -->|HTML, JavaScript, sample assets| U
+  U -->|Upload, save, list and fetch models| R
+  R -->|Mongoose| D
+  R -->|Stage, validate and publish| F
 ```
 
-Open http://localhost:5173 in a WebGL 2 browser. Drag to rotate, scroll or pinch to zoom, and right-drag or use a two-finger drag to pan.
+| Directory | Responsibility |
+| --- | --- |
+| `frontend/src/components/`, `hooks/`, `services/` | Viewport and controls, preview and configuration state, Axios and model loading |
+| `frontend/public/models/` | Bundled sample and HDRI |
+| `backend/src/` | Server lifecycle, configuration, routes, controllers, validation and persistence |
+| `backend/uploads/` | Default runtime storage, ignored by Git |
+| `docs/` | Technical brief and submission audit |
 
-Use **Viewer settings** to change the background color, show wireframe, or enable auto-rotation. **Reset camera** restores the fitted view. **Reset settings** restores the light gray background (`#E5E7EB`) and turns off wireframe and auto-rotation.
+## Local setup
 
-The bundled [Avocado sample model](frontend/public/models/Avocado.glb) was created by Microsoft and is distributed under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). The GLB is included as downloaded from the [Khronos glTF Sample Assets collection](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Avocado).
-
-The preview expects standard GLB or glTF 2.0 assets without optional Draco or Meshopt decoding. Uploaded glTF assets must embed their resources.
-
-Backend
+Use Node.js 22.13+ on the 22.x line or Node.js 24.x, npm, a WebGL 2 browser and a reachable MongoDB instance. Run each block from the repository root in a separate PowerShell terminal.
 
 ```powershell
 Set-Location backend
 npm.cmd ci
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# Set MONGODB_URI in backend/.env, then start the API.
+npm.cmd run dev
 ```
 
-Set `MONGODB_URI` in `backend/.env` to your MongoDB connection string, then run `npm.cmd run dev`. For a local MongoDB instance without authentication, use `mongodb://127.0.0.1:27017/renderstudio3d`. The HTTP server starts after Mongoose connects. Process environment variables take precedence over the file.
+```powershell
+Set-Location frontend
+npm.cmd ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+npm.cmd run dev
+```
 
-Run `Invoke-RestMethod http://localhost:5000/api/health` in another terminal. It should return `success: true` and `message: API is running`. This endpoint checks HTTP liveness.
+Open `http://localhost:5173`. For an unauthenticated local MongoDB instance, use `mongodb://127.0.0.1:27017/renderstudio3d`. Keep credentials in ignored local files or the hosting provider's secret settings.
 
-The example configures port 5000 and allows browser requests from `http://localhost:5173`. Set `CLIENT_URL` to a comma-separated list for multiple frontend origins. Set `PUBLIC_BASE_URL` to the externally accessible backend URL so upload responses link to the correct host.
+## Environment variables
 
-### Connect the viewer
+| App | Variable | Value or purpose |
+| --- | --- | --- |
+| Frontend | `VITE_API_URL` | Backend base URL without `/api`. Defaults to `http://localhost:5000`. Public and embedded at build time. |
+| Backend | `PORT` | HTTP port. Defaults to `5000` locally. Use Render's injected value in production. |
+| Backend | `NODE_ENV` | Defaults to `development`. Set `production` on Render. |
+| Backend | `MONGODB_URI` | Required. Use a server-only connection string with an explicit database name. |
+| Backend | `CLIENT_URL` | Comma-separated exact frontend origins. Defaults to `http://localhost:5173`. |
+| Backend | `PUBLIC_BASE_URL` | Externally reachable API base URL used to produce model links and validate saved model references. Defaults to the local API address. |
+| Backend | `UPLOAD_DIR` | Relative to `backend/` or absolute. Defaults to `uploads`. |
+| Backend | `TRUST_PROXY_HOPS` | Defaults to `0`. Configure a known trusted proxy depth if required for per-client upload rate limiting. |
 
-The frontend defaults to `http://localhost:5000`. For a different backend, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL` to its base URL, without `/api`. Restart Vite after changing it.
+## API
 
-Choose or drop a model file, then select **Upload model**. Use **Save settings** to save the current model, background color, and wireframe mode. Refresh the page and select **Restore** on a saved configuration to load it. If a model can no longer be fetched or opened, the viewer keeps the current model and settings and displays the reason.
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `GET /api/health` | None | 200 with `{"success":true,"message":"API is running"}`. HTTP liveness. |
+| `POST /api/models/upload` | Multipart field `model`, one GLB or self-contained glTF, up to 25 MiB | 201 with `data.filename`, `originalName`, `size` and `url`. |
+| `GET /uploads/{filename}` | Generated filename | 200 with `model/gltf-binary` or `model/gltf+json`. |
+| `POST /api/settings` | JSON `backgroundColor`, `wireframe`, optional `name` and `modelUrl` | 201 with the saved document and timestamps. |
+| `GET /api/settings` | None | 200 with `data` containing up to 50 settings, newest first. Empty result is `[]`. |
 
-### Workspace tools
-
-- **Material color** tints supported mesh materials while keeping their textures. **Reset material** restores the original colors. Wireframe and tint can be used together.
-- **Studio lighting** adds reflections from the bundled 1K Studio Small 03 HDRI by Greg Zaal. The canvas keeps its selected background, and standard lights remain available if the HDRI fails. [Poly Haven asset and CC0 license](https://polyhaven.com/a/studio_small_03)
-- **Annotations** attach a short label to a model surface. Enter a label and click the surface, or center a surface and select **Place at center**. Remove labels from the list below the viewport. Annotations belong to the current preview and clear when another model is loaded.
-- **Fullscreen** uses the browser's Fullscreen API when available and otherwise expands the viewport within the browser window. Use **Exit fullscreen** or Escape to return to the workspace.
-
-The saved configuration API stores the model, background color, and wireframe mode. Material tint, studio lighting, and annotations are session tools.
-
-## Upload API
-
-Send one file as the `model` field of a multipart POST to `/api/models/upload`. The limit is 25 MB (26,214,400 bytes). The server accepts glTF 2.0 model files with embedded resources. Export standalone `.gltf` files with embedded data URIs, or export a `.glb` with packed resources. Files that refer to external buffers or textures are rejected.
-
-From the project root in PowerShell, with the backend running, upload the bundled sample and check the returned URL:
+Errors use `{"success":false,"message":"…"}`. Invalid inputs return 400. Oversized uploads return 413, unsupported extensions return 415, and uploads beyond the per-IP limit return 429. Colors accept three or six hexadecimal RGB digits with a leading `#`. Optional names are 1–100 characters after trimming. Model references may be the bundled path or a URL generated by the configured upload API.
 
 ```powershell
-$upload = curl.exe -fsS -F "model=@frontend/public/models/Avocado.glb" http://localhost:5000/api/models/upload | ConvertFrom-Json
-$upload.data
+$api = 'http://localhost:5000'
+$upload = curl.exe -fsS -F "model=@frontend/public/models/Avocado.glb" "$api/api/models/upload" | ConvertFrom-Json
 curl.exe -I $upload.data.url
+$body = @{ name = 'Sample preview'; backgroundColor = '#E5E7EB'; wireframe = $false; modelUrl = $upload.data.url } | ConvertTo-Json
+Invoke-RestMethod "$api/api/settings" -Method Post -ContentType 'application/json' -Body $body
+(Invoke-RestMethod "$api/api/settings").data
 ```
 
-Expect HTTP 201 with the generated filename, sanitized original name, size in bytes, and public URL. The URL should return HTTP 200 with `Content-Type: model/gltf-binary` for the sample, or `model/gltf+json` for a glTF upload. Use `curl.exe -i -F "model=@README.md" http://localhost:5000/api/models/upload` from the project root to verify HTTP 415. Invalid or missing models return HTTP 400, and files over the limit return HTTP 413.
+Illustrative save response using the bundled sample:
 
-The upload endpoint allows 10 attempts per minute per IP and returns HTTP 429 with `Retry-After` when exceeded. The counters are in memory per backend instance. If the API runs behind a reverse proxy, configure `TRUST_PROXY_HOPS` only when the trusted hop count is known and the proxy chain controls forwarded headers.
-
-Uploads are public and stored on the backend filesystem. `UPLOAD_DIR` defaults to `backend/uploads`. Ephemeral hosting storage can lose uploads on restarts or redeploys. For durable hosted storage, mount a persistent disk and set `UPLOAD_DIR` to a directory on that disk. Local uploads are not shared across backend instances.
-
-## Viewer settings API
-
-`POST /api/settings` takes a JSON object and returns HTTP 201 with the saved configuration under `data`. Provide `backgroundColor` as a three- or six-digit RGB hex color with a leading `#`, and `wireframe` as a JSON boolean. Colors are stored as uppercase six-digit hex. Optional `name` must be 1–100 characters after trimming. Optional `modelUrl` must be `/models/Avocado.glb` or the public URL returned by the upload endpoint. Unknown fields and invalid values return HTTP 400.
-
-`GET /api/settings` returns up to 50 records, newest first, under `data`. A database with no saved settings returns `data: []`. Each record includes MongoDB's `_id` and Mongoose-managed `createdAt` and `updatedAt` timestamps.
-
-```powershell
-$settings = @{
-    name = 'Avocado preview'
-    backgroundColor = '#E5E7EB'
-    wireframe = $false
-    modelUrl = '/models/Avocado.glb'
-} | ConvertTo-Json
-Invoke-RestMethod http://localhost:5000/api/settings -Method Post -ContentType 'application/json' -Body $settings
-(Invoke-RestMethod http://localhost:5000/api/settings).data
+```json
+{
+  "success": true,
+  "message": "Viewer settings saved",
+  "data": {
+    "_id": "507f1f77bcf86cd799439011",
+    "backgroundColor": "#E5E7EB",
+    "wireframe": false,
+    "modelUrl": "/models/Avocado.glb",
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  }
+}
 ```
 
-Restart the backend with the same `MONGODB_URI` and repeat the GET to check persistence.
+## Verification and deployment
 
-## Build and lint
+Run `npm.cmd run lint --prefix frontend`, `npm.cmd run lint --prefix backend` and `npm.cmd run build --prefix frontend`. With both apps running, exercise the PowerShell requests above. In the browser, upload, orbit, zoom, pan, change color and wireframe, save, refresh and restore. Verify that a rejected upload leaves the current model visible.
 
-Run `npm.cmd run lint` inside each application. In `frontend`, run `npm.cmd run build` to generate `dist/` and `npm.cmd run preview` to serve that build locally at http://localhost:4173. In `backend`, run `npm.cmd start` to start Express without watch mode.
+1. **Atlas:** Configure a database user scoped to the application database and authorize the Render service's connectivity. Store the new credential only in Render and your ignored local backend environment file. [Atlas connection guide](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/)
+2. **Render:** Use root `backend`, build command `npm ci`, start command `npm start`, and health path `/api/health`. Set `NODE_ENV=production`, `MONGODB_URI`, `CLIENT_URL=https://3d-product-viewer-pi.vercel.app`, and `PUBLIC_BASE_URL=https://threed-product-viewer-sgnt.onrender.com`. Keep the platform-managed port. [Render web services](https://render.com/docs/web-services)
+3. **Vercel:** Use root `frontend`, Vite preset, install command `npm ci`, build command `npm run build`, and output directory `dist`. Set the Production variable `VITE_API_URL=https://threed-product-viewer-sgnt.onrender.com` before building. Apply a new build after changing this variable. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+4. **Hosted smoke test:** Open the live demo with DevTools. Confirm that settings requests go to Render and carry the exact Vercel origin. Upload the bundled sample, check that its returned HTTPS URL loads in the viewer, then save and restore the configuration after a refresh.
 
-See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the remaining phases.
+## Limitations and credits
+
+- Render's default filesystem is ephemeral. A restart or redeploy can remove model binaries while Atlas retains their configuration records. If approved, mount a persistent disk and point `UPLOAD_DIR` to a directory on that mount. Object storage is another option and would require a storage adapter, serving policy, and migration plan. [Render persistent disks](https://render.com/docs/disks)
+- Upload URLs are public. Upload limits are per process. The viewer requires WebGL 2 and supports standard uncompressed glTF assets. Standalone uploads must embed companion resources.
+- The save API stores the model URL, background color and wireframe. Material tint, lighting, auto-rotation and annotations are preview-session controls.
+- The Avocado sample is credited to Microsoft and distributed under CC0. [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Avocado)
+- Studio Small 03 is a CC0 HDRI by Greg Zaal. [Poly Haven](https://polyhaven.com/a/studio_small_03)
