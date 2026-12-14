@@ -42,6 +42,15 @@ The frontend defaults to `http://localhost:5000`. For a different backend, copy 
 
 Choose or drop a model file, then select **Upload model**. Use **Save settings** to save the current model, background color, and wireframe mode. Refresh the page and select **Restore** on a saved configuration to load it. If a model can no longer be fetched or opened, the viewer keeps the current model and settings and displays the reason.
 
+### Workspace tools
+
+- **Material color** tints supported mesh materials while keeping their textures. **Reset material** restores the original colors. Wireframe and tint can be used together.
+- **Studio lighting** adds reflections from the bundled 1K Studio Small 03 HDRI by Greg Zaal. The canvas keeps its selected background, and standard lights remain available if the HDRI fails. [Poly Haven asset and CC0 license](https://polyhaven.com/a/studio_small_03)
+- **Annotations** attach a short label to a model surface. Enter a label and click the surface, or center a surface and select **Place at center**. Remove labels from the list below the viewport. Annotations belong to the current preview and clear when another model is loaded.
+- **Fullscreen** uses the browser's Fullscreen API when available and otherwise expands the viewport within the browser window. Use **Exit fullscreen** or Escape to return to the workspace.
+
+The saved configuration API stores the model, background color, and wireframe mode. Material tint, studio lighting, and annotations are session tools.
+
 ## Upload API
 
 Send one file as the `model` field of a multipart POST to `/api/models/upload`. The limit is 25 MB (26,214,400 bytes). The server accepts glTF 2.0 model files with embedded resources. Export standalone `.gltf` files with embedded data URIs, or export a `.glb` with packed resources. Files that refer to external buffers or textures are rejected.

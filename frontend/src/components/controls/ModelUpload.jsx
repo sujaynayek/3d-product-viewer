@@ -23,10 +23,10 @@ export default function ModelUpload({ busy, status, onUpload }) {
   }
 
   return (
-    <section className="rounded-xl border border-slate-700 bg-slate-900 p-4" aria-labelledby="upload-heading">
-      <h2 id="upload-heading" className="font-semibold">Upload model</h2>
+    <section className="studio-panel" aria-labelledby="upload-heading">
+      <h2 id="upload-heading" className="studio-heading"><Upload size={17} aria-hidden="true" /> Upload model</h2>
       <div
-        className={`mt-3 rounded-lg border border-dashed p-4 text-center ${dragging ? 'border-sky-400 bg-sky-950' : 'border-slate-600'}`}
+        className={`mt-3 rounded-lg border border-dashed p-4 text-center ${dragging ? 'border-indigo-300 bg-indigo-950' : 'border-zinc-600'}`}
         onDragOver={(event) => {
           event.preventDefault();
           event.dataTransfer.dropEffect = busy ? 'none' : 'copy';
@@ -43,8 +43,7 @@ export default function ModelUpload({ busy, status, onUpload }) {
           selectFile(event.dataTransfer.files);
         }}
       >
-        <Upload className="mx-auto mb-2 size-5 text-sky-300" aria-hidden="true" />
-        <label className="inline-block rounded-md bg-slate-800 px-3 py-2 text-sm font-medium hover:bg-slate-700 focus-within:ring-2 focus-within:ring-sky-400 has-disabled:opacity-50">
+        <label className="inline-block cursor-pointer rounded-md bg-zinc-800 px-3 py-2 text-sm font-medium hover:bg-zinc-700 focus-within:ring-2 focus-within:ring-indigo-300 has-disabled:opacity-50">
           Choose model file
           <input
             type="file"
@@ -57,21 +56,21 @@ export default function ModelUpload({ busy, status, onUpload }) {
             }}
           />
         </label>
-        <p className="mt-2 text-xs text-slate-400">Or drop a GLB or self-contained glTF here, up to 25 MB.</p>
+        <p className="mt-2 text-xs text-zinc-400">Or drop a GLB or self-contained glTF here, up to 25 MB.</p>
       </div>
-      {file && <p className="mt-3 break-all text-sm text-slate-200">{file.name}</p>}
+      {file && <p className="mt-3 break-all text-sm text-zinc-200">{file.name}</p>}
       {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
       {status.phase === 'uploading' && (
-        <div className="mt-3 text-sm text-slate-300">
+        <div className="mt-3 text-sm text-indigo-200">
           <span>{status.percent}%</span>
-          <progress className="mt-1 block h-2 w-full accent-sky-400" max="100" value={status.percent} aria-label="Upload progress" />
+          <progress className="mt-1 block h-2 w-full accent-indigo-400" max="100" value={status.percent} aria-label="Upload progress" />
         </div>
       )}
       <button
         type="button"
         disabled={!file || busy}
         onClick={() => onUpload(file)}
-        className="mt-3 w-full rounded-lg bg-sky-300 px-3 py-2 text-sm font-semibold text-slate-950 enabled:hover:bg-sky-200 disabled:opacity-50"
+        className="studio-primary mt-3 w-full"
       >
         {status.phase === 'uploading' ? 'Uploading…' : 'Upload model'}
       </button>

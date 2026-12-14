@@ -80,7 +80,13 @@ export async function loadViewerModel(url, signal) {
       throw new Error('The model has no usable bounds.');
     }
     const scale = 1 / sphere.radius;
-    return { scene, offset: sphere.center.multiplyScalar(-scale), scale, dispose };
+    let hasColorMaterials = false;
+    scene.traverse((object) => {
+      if (object.isMesh && [object.material].flat().some((material) => material?.color?.isColor)) {
+        hasColorMaterials = true;
+      }
+    });
+    return { scene, offset: sphere.center.multiplyScalar(-scale), scale, dispose, hasColorMaterials };
   } catch (error) {
     dispose?.();
     signal.throwIfAborted();

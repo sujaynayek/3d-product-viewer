@@ -4,22 +4,26 @@ import { memo, useLayoutEffect } from 'react';
 /**
  * Display a prepared scene centered at the origin with a unit bounding radius.
  */
-function Model({ model, wireframe }) {
+function Model({ model, wireframe, materialColor, onSurfaceClick }) {
   const invalidate = useThree((state) => state.invalidate);
   const { scene, offset, scale } = model;
 
   useLayoutEffect(() => {
-    if (!wireframe) return;
+    if (!wireframe && !materialColor) return;
 
     const ownedMaterials = new Map();
     const originalAssignments = new Map();
 
-    function getWireframeMaterial(material) {
-      if (typeof material?.wireframe !== 'boolean') return material;
+    function getPreviewMaterial(material) {
+      const canWireframe = wireframe && typeof material?.wireframe === 'boolean';
+      const canTint = materialColor && material?.color?.isColor;
+      if (!canWireframe && !canTint) return material;
 
       if (!ownedMaterials.has(material)) {
         const copy = material.clone();
-        copy.wireframe = true;
+        if (canWireframe) copy.wireframe = true;
+        // Keep texture references on the clone so the tint multiplies the original map.
+        if (canTint) copy.color.set(materialColor);
         ownedMaterials.set(material, copy);
       }
 
@@ -32,8 +36,8 @@ function Model({ model, wireframe }) {
       const original = mesh.material;
       originalAssignments.set(mesh, original);
       mesh.material = Array.isArray(original)
-        ? original.map(getWireframeMaterial)
-        : getWireframeMaterial(original);
+        ? original.map(getPreviewMaterial)
+        : getPreviewMaterial(original);
     });
     invalidate();
 
@@ -44,10 +48,10 @@ function Model({ model, wireframe }) {
       for (const material of ownedMaterials.values()) material.dispose();
       invalidate();
     };
-  }, [scene, invalidate, wireframe]);
+  }, [scene, invalidate, wireframe, materialColor]);
 
   return (
-    <group position={offset} scale={scale} dispose={null}>
+    <group position={offset} scale={scale} dispose={null} onClick={onSurfaceClick}>
       <primitive object={scene} />
     </group>
   );

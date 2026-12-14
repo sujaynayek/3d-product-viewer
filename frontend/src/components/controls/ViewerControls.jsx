@@ -1,44 +1,40 @@
-const buttonClass = 'rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium hover:bg-slate-700';
+﻿import { Paintbrush, RotateCcw, SlidersHorizontal, Sun } from 'lucide-react';
 
-/**
- * Edit the visible viewer settings using standard keyboard-accessible controls.
- */
-export default function ViewerControls({ settings, onSettingChange, onResetCamera, onResetSettings }) {
+export default function ViewerControls({ model, settings, onSettingChange, onResetSettings }) {
   return (
-    <fieldset className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-slate-700 bg-slate-900 px-4 pb-4 pt-2 text-sm">
-      <legend className="px-1 font-medium text-slate-200">Viewer settings</legend>
-      <label className="flex items-center gap-2">
+    <section className="studio-panel space-y-4" aria-labelledby="appearance-heading">
+      <h2 id="appearance-heading" className="studio-heading"><SlidersHorizontal size={17} aria-hidden="true" /> Appearance</h2>
+      <label className="studio-row">
         Background color
-        <input
-          type="color"
-          value={settings.backgroundColor.toLowerCase()}
-          onChange={(event) => onSettingChange('backgroundColor', event.target.value.toUpperCase())}
-          className="h-8 w-9 cursor-pointer rounded border border-slate-600 bg-slate-800 p-0.5"
-        />
-        <span className="font-mono tabular-nums text-slate-300">{settings.backgroundColor}</span>
+        <span className="flex items-center gap-2">
+          <input aria-label="Background color" className="studio-color" type="color" value={settings.backgroundColor}
+            onChange={(event) => onSettingChange('backgroundColor', event.target.value.toUpperCase())} />
+          <span className="font-mono text-xs text-zinc-400">{settings.backgroundColor}</span>
+        </span>
       </label>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={settings.wireframe}
-          onChange={(event) => onSettingChange('wireframe', event.target.checked)}
-          className="size-4 accent-sky-400"
-        />
+      <label className="studio-row">
         Wireframe
+        <input type="checkbox" className="studio-check" checked={settings.wireframe}
+          onChange={(event) => onSettingChange('wireframe', event.target.checked)} />
       </label>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={settings.autoRotate}
-          onChange={(event) => onSettingChange('autoRotate', event.target.checked)}
-          className="size-4 accent-sky-400"
-        />
-        Auto-rotate
+      <label className="studio-row">
+        <span className="flex items-center gap-2"><Sun size={15} aria-hidden="true" /> Studio lighting</span>
+        <input type="checkbox" className="studio-check" checked={settings.studioLighting}
+          onChange={(event) => onSettingChange('studioLighting', event.target.checked)} />
       </label>
-      <div className="flex flex-wrap gap-2 sm:ml-auto">
-        <button type="button" onClick={onResetCamera} className={buttonClass}>Reset camera</button>
-        <button type="button" onClick={onResetSettings} className={buttonClass}>Reset settings</button>
+      <div className="border-t border-zinc-800 pt-3">
+        <label className="studio-row">
+          <span className="flex items-center gap-2"><Paintbrush size={15} aria-hidden="true" /> Material color</span>
+          <input type="color" className="studio-color" disabled={!model?.hasColorMaterials} value={settings.materialColor || '#ffffff'}
+            onChange={(event) => onSettingChange('materialColor', event.target.value)} />
+        </label>
+        {model && !model.hasColorMaterials && <p className="mt-2 text-xs text-zinc-400">This model has no editable mesh colors.</p>}
+        <button type="button" className="studio-button mt-2" disabled={!settings.materialColor}
+          onClick={() => onSettingChange('materialColor', '')}>Reset material</button>
       </div>
-    </fieldset>
+      <button type="button" className="studio-button w-full justify-center" onClick={onResetSettings}>
+        <RotateCcw size={15} aria-hidden="true" /> Reset settings
+      </button>
+    </section>
   );
 }
